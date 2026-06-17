@@ -1,0 +1,39 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environment and logs
+.env
+.env.*
+*.log
+
+# Playwright browser cache
+.playwright-browsers/
+
+# CMake/native build output
+build/
+cpp_core/build/
+cpp_core/_deps/
+backend/native/*
+!backend/native/.gitkeep
+
+# Native extension files
+*.pyd
+*.so
+*.dylib
+
+# Archives and local packaging
+*.zip
+*.tar
+*.tar.gz
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

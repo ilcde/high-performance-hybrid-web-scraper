@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hybrid Web Scraper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-zinc-50 text-zinc-950">
+    <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <header class="flex flex-col gap-3 border-b border-zinc-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-normal text-zinc-950">Hybrid Web Scraper v3</h1>
+          <p id="health" class="mt-1 text-sm text-zinc-500">Checking backend...</p>
+        </div>
+        <a class="text-sm font-medium text-emerald-700 hover:text-emerald-900" href="/docs" target="_blank" rel="noreferrer">API docs</a>
+      </header>
+
+      <section class="grid gap-5 lg:grid-cols-[minmax(320px,0.85fr)_minmax(0,1.15fr)]">
+        <form id="scrape-form" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-2">
+            <label for="urls" class="text-sm font-medium text-zinc-700">URLs</label>
+            <textarea
+              id="urls"
+              name="urls"
+              rows="9"
+              class="resize-y rounded-md border border-zinc-300 bg-white px-3 py-3 font-mono text-sm leading-6 text-zinc-950 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+              placeholder="https://example.com&#10;https://httpbin.org/html"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label for="proxies" class="text-sm font-medium text-zinc-700">Optional Proxies - one per line</label>
+            <textarea
+              id="proxies"
+              name="proxies"
+              rows="4"
+              class="resize-y rounded-md border border-zinc-300 bg-white px-3 py-3 font-mono text-sm leading-6 text-zinc-950 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+              placeholder="http://user:pass@ip:port&#10;http://ip:port&#10;socks5://ip:port"
+            ></textarea>
+          </div>
+
+          <div class="grid gap-3 rounded-md border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-2">
+            <label class="flex items-start gap-3 text-sm text-zinc-700 sm:col-span-2">
+              <input
+                id="deep-scrape"
+                name="deep_scrape"
+                type="checkbox"
+                class="mt-1 h-4 w-4 rounded border-zinc-300 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span>
+                <span class="block font-medium text-zinc-900">Enable JS Rendering / Deep Scrape - Slower</span>
+                <span class="block text-xs text-zinc-500">Uses Playwright for rendered SPA pages instead of the C++ HTTP path.</span>
+              </span>
+            </label>
+
+            <label class="flex items-start gap-3 text-sm text-zinc-700 sm:col-span-2">
+              <input
+                id="intercept-mode"
+                name="intercept_mode"
+                type="checkbox"
+                class="mt-1 h-4 w-4 rounded border-zinc-300 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span>
+                <span class="block font-medium text-zinc-900">Enable API Interceptor (Playwright)</span>
+                <span class="block text-xs text-zinc-500">Captures JSON XHR/fetch responses while the page loads.</span>
+              </span>
+            </label>
+
+            <label id="intercept-keyword-row" for="intercept-keyword" class="hidden flex-col gap-2 text-sm font-medium text-zinc-700 sm:col-span-2">
+              Target API Keyword (Leave blank to capture ALL JSON)
+              <input
+                id="intercept-keyword"
+                name="intercept_keyword"
+                type="text"
+                disabled
+                class="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-zinc-100 disabled:text-zinc-400"
+                placeholder="products, graphql, api/v1"
+              />
+            </label>
+
+            <label class="flex items-start gap-3 text-sm text-zinc-700 sm:col-span-2">
+              <input
+                id="parser-mode"
+                name="parser_mode"
+                type="checkbox"
+                class="mt-1 h-4 w-4 rounded border-zinc-300 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span>
+                <span class="block font-medium text-zinc-900">Enable SSR Parser Mode</span>
+                <span class="block text-xs text-zinc-500">Uses the C++ fetch path, then extracts title, meta, headings, and links as JSON.</span>
+              </span>
+            </label>
+
+            <label class="flex items-start gap-3 text-sm text-zinc-700 sm:col-span-2">
+              <input
+                id="ssr-parse-mode"
+                name="ssr_parse_mode"
+                type="checkbox"
+                class="mt-1 h-4 w-4 rounded border-zinc-300 text-emerald-700 focus:ring-emerald-600"
+              />
+              <span>
+                <span class="block font-medium text-zinc-900">Enable Playwright DOM Parser (SSR)</span>
+                <span class="block text-xs text-zinc-500">Loads the page in Playwright, then extracts matching DOM nodes with BeautifulSoup/lxml.</span>
+              </span>
+            </label>
+
+            <label id="css-selector-row" for="css-selector" class="hidden flex-col gap-2 text-sm font-medium text-zinc-700 sm:col-span-2">
+              CSS selector (leave blank to return full HTML)
+              <input
+                id="css-selector"
+                name="css_selector"
+                type="text"
+                disabled
+                class="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:bg-zinc-100 disabled:text-zinc-400"
+                placeholder=".news-item, table tbody tr, a"
+              />
+            </label>
+
+            <label for="delay-ms" class="flex flex-col gap-2 text-sm font-medium text-zinc-700">
+              Delay between requests (ms)
+              <input
+                id="delay-ms"
+                name="delay_ms"
+                type="number"
+                min="0"
+                value="1000"
+                class="h-10 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+              />
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button
+              id="scrape-button"
+              type="submit"
+              class="inline-flex h-10 items-center justify-center rounded-md bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-zinc-400"
+            >
+              Start scrape
+            </button>
+            <span id="status" class="text-sm text-zinc-500"></span>
+          </div>
+
+          <p id="error" class="hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"></p>
+        </form>
+
+        <section class="flex min-h-80 flex-col gap-3">
+          <div class="flex flex-col gap-3 border-b border-zinc-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-sm font-semibold uppercase tracking-wide text-zinc-500">Results</h2>
+              <span id="meta" class="mt-1 block text-sm text-zinc-500"></span>
+            </div>
+            <div id="export-actions" class="hidden gap-2">
+              <button
+                id="download-txt"
+                type="button"
+                class="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Download TXT
+              </button>
+              <button
+                id="download-html"
+                type="button"
+                class="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Download HTML
+              </button>
+            </div>
+          </div>
+
+          <div id="results" class="grid gap-3"></div>
+          <div id="empty-state" class="rounded-md border border-dashed border-zinc-300 bg-white px-4 py-10 text-center text-sm text-zinc-500">
+            No results yet.
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById("scrape-form");
+      const urlsTextarea = document.getElementById("urls");
+      const proxiesTextarea = document.getElementById("proxies");
+      const deepScrapeInput = document.getElementById("deep-scrape");
+      const interceptModeInput = document.getElementById("intercept-mode");
+      const interceptKeywordRow = document.getElementById("intercept-keyword-row");
+      const interceptKeywordInput = document.getElementById("intercept-keyword");
+      const parserModeInput = document.getElementById("parser-mode");
+      const ssrParseModeInput = document.getElementById("ssr-parse-mode");
+      const cssSelectorRow = document.getElementById("css-selector-row");
+      const cssSelectorInput = document.getElementById("css-selector");
+      const delayInput = document.getElementById("delay-ms");
+      const button = document.getElementById("scrape-button");
+      const statusEl = document.getElementById("status");
+      const errorEl = document.getElementById("error");
+      const resultsEl = document.getElementById("results");
+      const emptyState = document.getElementById("empty-state");
+      const metaEl = document.getElementById("meta");
+      const healthEl = document.getElementById("health");
+      const exportActions = document.getElementById("export-actions");
+      const downloadTxtButton = document.getElementById("download-txt");
+      const downloadHtmlButton = document.getElementById("download-html");
+
+      let latestResults = [];
+      let latestPayload = null;
+
+      function setLoading(isLoading, statusText) {
+        button.disabled = isLoading;
+        button.textContent = isLoading ? "Scraping..." : "Start scrape";
+        statusEl.textContent = isLoading ? statusText : "";
+      }
+
+      function setError(message) {
+        errorEl.textContent = message || "";
+        errorEl.classList.toggle("hidden", !message);
+      }
+
+      function setExportEnabled(enabled) {
+        exportActions.classList.toggle("hidden", !enabled);
+        exportActions.classList.toggle("flex", enabled);
+        downloadTxtButton.disabled = !enabled;
+        downloadHtmlButton.disabled = !enabled;
+      }
+
+      function parseLines(value) {
+        return value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+      }
+
+      function parseDelay() {
+        const parsed = Number.parseInt(delayInput.value, 10);
+        if (Number.isNaN(parsed) || parsed < 0) {
+          return 1000;
+        }
+        return parsed;
+      }
+
+      function setInterceptorKeywordVisible(enabled) {
+        interceptKeywordRow.classList.toggle("hidden", !enabled);
+        interceptKeywordRow.classList.toggle("flex", enabled);
+        interceptKeywordInput.disabled = !enabled;
+        if (!enabled) {
+          interceptKeywordInput.value = "";
+        }
+      }
+
+      function setCssSelectorVisible(enabled) {
+        cssSelectorRow.classList.toggle("hidden", !enabled);
+        cssSelectorRow.classList.toggle("flex", enabled);
+        cssSelectorInput.disabled = !enabled;
+        if (!enabled) {
+          cssSelectorInput.value = "";
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function statusBadgeClass(item) {
+        if (item.success) {
+          return "bg-emerald-50 text-emerald-800 ring-emerald-200";
+        }
+        return "bg-red-50 text-red-800 ring-red-200";
+      }
+
+      function renderResults(payload) {
+        latestPayload = payload;
+        latestResults = payload.results || [];
+
+        resultsEl.innerHTML = "";
+        emptyState.classList.toggle("hidden", latestResults.length > 0);
+        setExportEnabled(latestResults.length > 0);
+
+        const meta = payload.meta || {};
+        const modeLabel = payload.mode === "deep_scrape" ? "deep_scrape" : "cpp_swarm";
+        const scout = payload.scout_source ? ` | scout: ${payload.scout_source}` : "";
+        const workers = meta.worker_count ? ` | workers: ${meta.worker_count}` : "";
+        const proxyCount = typeof meta.proxy_count === "number" ? ` | proxies: ${meta.proxy_count}` : "";
+        const delay = typeof meta.delay_ms === "number" ? ` | delay: ${meta.delay_ms} ms` : "";
+
+        metaEl.textContent = latestResults.length
+          ? `${latestResults.length} URL${latestResults.length === 1 ? "" : "s"} | mode: ${modeLabel}${scout}${workers}${proxyCount}${delay}`
+          : "";
+
+        for (const item of latestResults) {
+          const card = document.createElement("article");
+          card.className = "rounded-md border border-zinc-200 bg-white p-4 shadow-sm";
+
+          card.innerHTML = `
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <h3 class="break-all text-sm font-semibold text-zinc-950"></h3>
+                <span class="inline-flex w-fit items-center rounded-full px-2 py-1 text-xs font-medium ring-1 ${statusBadgeClass(item)}"></span>
+              </div>
+              <pre class="overflow-auto whitespace-pre-wrap break-words rounded-md bg-zinc-950 p-3 text-xs leading-5 text-zinc-100"></pre>
+              <p class="hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"></p>
+              <dl class="grid grid-cols-1 gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500 sm:grid-cols-4">
+                <div><dt class="font-medium text-zinc-700">Status</dt><dd data-field="status"></dd></div>
+                <div><dt class="font-medium text-zinc-700">Elapsed</dt><dd data-field="elapsed"></dd></div>
+                <div><dt class="font-medium text-zinc-700">Worker</dt><dd data-field="worker"></dd></div>
+                <div><dt class="font-medium text-zinc-700">Thread</dt><dd class="break-all" data-field="thread"></dd></div>
+              </dl>
+            </div>
+          `;
+
+          card.querySelector("h3").textContent = item.url;
+          card.querySelector("span").textContent = item.success ? "success" : "failed";
+          card.querySelector("pre").textContent = item.html_snippet || "(empty response body)";
+          card.querySelector('[data-field="status"]').textContent = item.status_code || "n/a";
+          card.querySelector('[data-field="elapsed"]').textContent = `${item.elapsed_ms ?? 0} ms`;
+          card.querySelector('[data-field="worker"]').textContent = item.worker_id ?? "n/a";
+          card.querySelector('[data-field="thread"]').textContent = item.thread_id || "n/a";
+
+          const error = card.querySelector("p");
+          if (item.error) {
+            error.textContent = item.error;
+            error.classList.remove("hidden");
+          }
+
+          resultsEl.appendChild(card);
+        }
+      }
+
+      function downloadBlob(content, type, filename) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function downloadTxt() {
+        if (!latestResults.length) {
+          return;
+        }
+
+        const lines = [
+          "High-Performance Hybrid Web Scraper Results",
+          `Mode: ${latestPayload?.mode || "unknown"}`,
+          `Generated: ${new Date().toISOString()}`,
+          "",
+        ];
+
+        latestResults.forEach((item, index) => {
+          lines.push(`--- Result ${index + 1} ---`);
+          lines.push(`URL: ${item.url}`);
+          lines.push(`Status code: ${item.status_code}`);
+          lines.push(`Success: ${item.success}`);
+          if (item.error) {
+            lines.push(`Error: ${item.error}`);
+          }
+          lines.push("HTML snippet:");
+          lines.push(item.html_snippet || "");
+          lines.push("");
+        });
+
+        downloadBlob(lines.join("\n"), "text/plain;charset=utf-8", "scraped-results.txt");
+      }
+
+      function downloadHtml() {
+        if (!latestResults.length) {
+          return;
+        }
+
+        const sections = latestResults
+          .map((item, index) => {
+            return `
+              <section>
+                <h2>${index + 1}. ${escapeHtml(item.url)}</h2>
+                <p><strong>Status code:</strong> ${escapeHtml(item.status_code)}</p>
+                <p><strong>Success:</strong> ${escapeHtml(item.success)}</p>
+                ${item.error ? `<p><strong>Error:</strong> ${escapeHtml(item.error)}</p>` : ""}
+                <pre>${escapeHtml(item.html_snippet || "")}</pre>
+              </section>
+            `;
+          })
+          .join("\n");
+
+        const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Scraped Results</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 32px; color: #18181b; }
+      section { border-bottom: 1px solid #d4d4d8; padding: 20px 0; }
+      h1, h2 { line-height: 1.25; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #18181b; color: #f4f4f5; padding: 12px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <h1>Scraped Results</h1>
+    <p><strong>Mode:</strong> ${escapeHtml(latestPayload?.mode || "unknown")}</p>
+    <p><strong>Generated:</strong> ${escapeHtml(new Date().toISOString())}</p>
+    ${sections}
+  </body>
+</html>`;
+
+        downloadBlob(html, "text/html;charset=utf-8", "scraped-results.html");
+      }
+
+      async function checkHealth() {
+        try {
+          const response = await fetch("/health");
+          const payload = await response.json();
+          const ready = payload.native_module_loaded && payload.scout_available;
+          healthEl.textContent = ready
+            ? `Backend ready | Scout available | native module loaded | cache entries: ${payload.scout_cache_entries ?? 0}`
+            : `Backend ready | Scout ${payload.scout_available ? "available" : "missing"} | native module ${payload.native_module_loaded ? "loaded" : "missing"}`;
+          healthEl.className = ready ? "mt-1 text-sm text-emerald-700" : "mt-1 text-sm text-amber-700";
+        } catch {
+          healthEl.textContent = "Backend unavailable";
+          healthEl.className = "mt-1 text-sm text-red-700";
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setError("");
+
+        const urls = parseLines(urlsTextarea.value);
+        const proxies = parseLines(proxiesTextarea.value);
+        const deep_scrape = deepScrapeInput.checked;
+        const intercept_mode = interceptModeInput.checked;
+        const intercept_keyword = intercept_mode ? interceptKeywordInput.value.trim() : "";
+        const parser_mode = parserModeInput.checked;
+        const ssr_parse_mode = ssrParseModeInput.checked;
+        const css_selector = ssr_parse_mode ? cssSelectorInput.value.trim() : "";
+        const delay_ms = parseDelay();
+
+        if (!urls.length) {
+          setError("Enter at least one URL.");
+          return;
+        }
+
+        const statusText = intercept_mode
+          ? "Capturing JSON API responses with the Playwright interceptor"
+          : ssr_parse_mode
+            ? "Loading DOM with Playwright, then parsing with BeautifulSoup/lxml"
+          : deep_scrape
+            ? "Rendering pages with the Playwright Deep Scrape swarm"
+            : parser_mode
+              ? "Scout cache, C++ fetch, then SSR parser"
+              : "Scout cache, then C++ cpr HTTP swarm";
+
+        setLoading(true, statusText);
+        try {
+          const response = await fetch("/scrape", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              urls,
+              proxies,
+              deep_scrape,
+              intercept_mode,
+              intercept_keyword,
+              parser_mode,
+              ssr_parse_mode,
+              css_selector,
+              delay_ms,
+            }),
+          });
+
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.detail || "Scrape request failed.");
+          }
+
+          renderResults(payload);
+        } catch (error) {
+          latestResults = [];
+          latestPayload = null;
+          setExportEnabled(false);
+          setError(error.message || "Unexpected error.");
+        } finally {
+          setLoading(false, "");
+          checkHealth();
+        }
+      });
+
+      interceptModeInput.addEventListener("change", () => {
+        setInterceptorKeywordVisible(interceptModeInput.checked);
+      });
+      ssrParseModeInput.addEventListener("change", () => {
+        setCssSelectorVisible(ssrParseModeInput.checked);
+      });
+      downloadTxtButton.addEventListener("click", downloadTxt);
+      downloadHtmlButton.addEventListener("click", downloadHtml);
+      setInterceptorKeywordVisible(false);
+      setCssSelectorVisible(false);
+      setExportEnabled(false);
+      checkHealth();
+    </script>
+  </body>
+</html>
